@@ -11,7 +11,7 @@
 Range tes fenêtres macOS avec un **swipe à deux doigts sur la barre de titre**.
 
 <p align="center">
-  <img src="Design/demo.gif" width="640" alt="Animation : deux doigts glissent sur le trackpad et la fenêtre se range à gauche, à droite, remplit l'écran, va dans un coin, se réduit, passe en plein écran macOS puis se ferme d'un pincement">
+  <img src="Design/demo.gif" width="640" alt="Animation : deux doigts glissent sur le trackpad et la fenêtre se range à gauche, à droite, remplit l'écran, va dans un coin, se réduit, passe en plein écran macOS, en ressort vers une moitié, puis se ferme d'un pincement">
 </p>
 
 | Sur la barre de titre | Résultat |
@@ -22,6 +22,7 @@ Range tes fenêtres macOS avec un **swipe à deux doigts sur la barre de titre**
 | ↓ | réduire dans le Dock |
 | pincer (deux doigts qui se rapprochent, comme pour dézoomer) | fermer la fenêtre |
 | deux doigts posés un instant, puis ↑ | plein écran macOS (le même geste pour en sortir) |
+| depuis une fenêtre en plein écran : curseur tout en haut, puis ← / → | sortir du plein écran et ranger dans la moitié gauche / droite (les quarts et ↑ marchent aussi) |
 
 Pendant le geste, la fenêtre se déplace en direct, et une petite vignette près du curseur montre où elle va. On peut changer d'avis tant que les doigts sont posés, ou revenir au point de départ pour annuler. Partout ailleurs que sur une barre de titre, le défilement marche normalement.
 

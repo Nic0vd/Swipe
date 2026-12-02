@@ -64,6 +64,31 @@ enum TitleBarDetector {
                          isOnTitleBar: onTitleBar)
     }
 
+    // MARK: - Fenêtre en plein écran
+
+    /// Hauteur de la bande du haut acceptée pour une fenêtre en plein écran.
+    static let fullScreenTopBand: CGFloat = 60
+
+    /// En plein écran, la barre de titre est cachée : quand on monte le curseur
+    /// tout en haut, c'est la barre des menus qui apparaît, et l'élément sous
+    /// le curseur n'appartient plus à la fenêtre. On accepte donc toute la bande
+    /// du haut de la fenêtre plein écran active, si le curseur s'y trouve.
+    /// `point` en coordonnées AX (origine en haut à gauche).
+    static func fullScreenWindow(at point: CGPoint) -> (window: AXUIElement, appName: String)? {
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
+        let axApp = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(axApp, 0.25)
+        guard let window = WindowManager.element(kAXFocusedWindowAttribute, of: axApp),
+              WindowManager.isFullScreen(window),
+              let frame = WindowManager.frame(of: window),
+              point.x >= frame.minX, point.x <= frame.maxX,
+              point.y >= frame.minY, point.y <= frame.minY + fullScreenTopBand else {
+            return nil
+        }
+        return (window, app.localizedName ?? "?")
+    }
+
     // MARK: - Trouver la fenêtre
 
     /// Remonte de l'élément sous le curseur (un bouton, un texte…) jusqu'à sa fenêtre.

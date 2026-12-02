@@ -17,7 +17,7 @@ nonisolated enum GestureDemo {
 
     // MARK: - Les gestes
 
-    enum Kind { case zone(CGRect), minimize, fullscreen, pinch }
+    enum Kind { case zone(CGRect), minimize, fullscreen, pinch, fromFullScreen(CGRect) }
 
     struct Gesture: Identifiable {
         let id: Int
@@ -50,6 +50,9 @@ nonisolated enum GestureDemo {
         Gesture(id: 5, symbol: String(localized: "Appui puis ↑"), title: String(localized: "Plein écran"),
                 detail: String(localized: "Garde les deux doigts posés un court instant sans bouger, puis glisse vers le haut : bouton vert, plein écran macOS. Le même geste en ressort."),
                 kind: .fullscreen, move: CGVector(dx: 0, dy: -42)),
+        Gesture(id: 7, symbol: String(localized: "Plein écran, puis ← →"), title: String(localized: "Quitter le plein écran"),
+                detail: String(localized: "Sur une fenêtre en plein écran, monte le curseur tout en haut, puis glisse vers la gauche ou la droite : la fenêtre sort du plein écran et se range dans la moitié correspondante."),
+                kind: .fromFullScreen(half(left: true)), move: CGVector(dx: -62, dy: 0)),
         Gesture(id: 6, symbol: String(localized: "Pincer"), title: String(localized: "Fermer la fenêtre"),
                 detail: String(localized: "Rapproche deux doigts comme pour dézoomer : un bouton rouge apparaît, et la fenêtre se ferme quand tu lèves les doigts."),
                 kind: .pinch, move: .zero),
@@ -110,13 +113,16 @@ nonisolated enum GestureDemo {
         let fadeOut = 1 - clamp((t - (duration - 0.35)) / 0.35)
         let fadeIn = clamp(t / 0.25)
 
-        var win = home
+        let fromFull: Bool = { if case .fromFullScreen = g.kind { return true }; return false }()
+        var win = fromFull ? display : home
         var winAlpha = CGFloat(fadeIn * fadeOut)
         var badge: (Badge, CGFloat)? = nil
         var miniZone: CGRect? = nil
         var largeZone: CGRect? = nil
         var dockBounce: CGFloat = 0
         var showCursor = true
+        // En plein écran, le curseur est tout en haut (là où apparaît la barre des menus).
+        let cursorAt = fromFull ? CGPoint(x: display.midX + 46, y: display.minY + 4) : cursorPoint
 
         switch g.kind {
         case .zone(let target):
@@ -146,6 +152,15 @@ nonisolated enum GestureDemo {
                 badge = (.fullscreen, CGFloat(1 - clamp((t - liftEnd) / 0.15)))
                 win = mix(home, display, m)
                 showCursor = m < 0.5
+            }
+        case .fromFullScreen(let target):
+            // La fenêtre ne bouge pas pendant le geste : le rectangle montre la zone.
+            if q > 0 {
+                largeZone = target
+                if look.showsMini { miniZone = target }
+            }
+            if t > moveEnd {
+                win = mix(display, target, easeInOut((t - moveEnd) / 0.5))   // sortie du plein écran
             }
         case .pinch:
             let pinch = easeInOut((t - 0.3) / 0.8)
@@ -177,11 +192,11 @@ nonisolated enum GestureDemo {
         drawDisplay(c, dockBounce: dockBounce)
         c.saveGState()
         c.addPath(rounded(display, 6)); c.clip()
-        drawWindow(c, win, alpha: winAlpha, highlightTitle: fingersAlpha > 0.5)
+        drawWindow(c, win, alpha: winAlpha, highlightTitle: fingersAlpha > 0.5 && !fromFull)
         if let z = largeZone { drawLarge(c, zone: z, alpha: fingersAlpha * CGFloat(easeOut(q * 2))) }
         if let (kind, scale) = badge { drawBadge(c, kind, center: CGPoint(x: home.midX, y: home.midY + 8), scale: scale) }
-        if let z = miniZone { drawMini(c, zone: z, alpha: fingersAlpha) }
-        if showCursor { drawCursor(c, at: cursorPoint) }
+        if let z = miniZone { drawMini(c, zone: z, alpha: fingersAlpha, near: cursorAt) }
+        if showCursor { drawCursor(c, at: cursorAt) }
         c.restoreGState()
         drawTrackpad(c)
         drawFingers(c, a: fa, b: fb, alpha: fingersAlpha, ring: ring)
@@ -279,10 +294,10 @@ nonisolated enum GestureDemo {
         c.addPath(path); c.setStrokeColor(rgb(1, 1, 1)); c.setLineWidth(1.3); c.strokePath()
     }
 
-    static func drawMini(_ c: CGContext, zone: CGRect, alpha: CGFloat) {
+    static func drawMini(_ c: CGContext, zone: CGRect, alpha: CGFloat, near anchor: CGPoint) {
         guard alpha > 0.01 else { return }
         c.saveGState(); c.setAlpha(alpha)
-        let box = CGRect(x: cursorPoint.x + 16, y: cursorPoint.y + 20, width: 86, height: 58)
+        let box = CGRect(x: anchor.x + 16, y: anchor.y + 20, width: 86, height: 58)
         c.setShadow(offset: CGSize(width: 0, height: 3), blur: 8, color: rgb(0, 0, 0, 0.25))
         c.addPath(rounded(box, 8)); c.setFillColor(rgb(0.97, 0.97, 0.98, 0.95)); c.fillPath()
         c.setShadow(offset: .zero, blur: 0, color: nil)

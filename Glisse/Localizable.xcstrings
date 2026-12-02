@@ -785,6 +785,22 @@
         }
       }
     },
+    "Plein écran, puis ← →": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full screen, then ← →"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plein écran, puis ← →"
+          }
+        }
+      }
+    },
     "Pose deux doigts, le curseur sur la barre de titre, et glisse vers la gauche : la fenêtre occupe la moitié gauche de l'écran.": {
       "localizations": {
         "en": {
@@ -861,6 +877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitter Swipe"
+          }
+        }
+      }
+    },
+    "Quitter le plein écran": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave full screen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter le plein écran"
           }
         }
       }
@@ -1069,6 +1101,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sensibilité"
+          }
+        }
+      }
+    },
+    "Sur une fenêtre en plein écran, monte le curseur tout en haut, puis glisse vers la gauche ou la droite : la fenêtre sort du plein écran et se range dans la moitié correspondante.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On a full-screen window, move the pointer to the very top, then swipe left or right: the window leaves full screen and snaps to that half."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur une fenêtre en plein écran, monte le curseur tout en haut, puis glisse vers la gauche ou la droite : la fenêtre sort du plein écran et se range dans la moitié correspondante."
           }
         }
       }

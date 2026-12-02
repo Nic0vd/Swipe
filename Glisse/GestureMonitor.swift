@@ -20,6 +20,7 @@ import CoreGraphics
 /// Ce que fera le swipe au lâcher.
 enum SwipeAction: Equatable {
     case zone(Zone)          // ranger dans une zone (moitié, quart, maximiser)
+    case leaveFullScreen(Zone)   // sortir du plein écran, puis ranger dans une zone
     case minimize            // réduire dans le Dock
     case toggleFullScreen    // entrer en plein écran macOS, ou en sortir
 }
@@ -266,6 +267,9 @@ final class GestureMonitor {
         if let hit = TitleBarDetector.hit(at: location), hit.isOnTitleBar {
             return (hit.window, "barre de titre de \(hit.appName)")
         }
+        if let full = TitleBarDetector.fullScreenWindow(at: location) {
+            return (full.window, "haut de la fenêtre plein écran de \(full.appName)")
+        }
         lastCapture = nil
         return nil
     }
@@ -367,9 +371,10 @@ final class GestureMonitor {
         if direction == .up && heldBeforeSwipe {
             return .toggleFullScreen
         }
-        // Une fenêtre en plein écran ne se range pas dans une zone.
+        // Fenêtre en plein écran : elle en sort, puis se range dans la zone
+        // (← → moitiés, diagonales = quarts, ↑ = remplir l'écran). ↓ ne fait rien.
         if windowIsFullScreen {
-            return nil
+            return direction.zone.map { .leaveFullScreen($0) }
         }
         if let zone = direction.zone {
             return .zone(zone)
@@ -390,6 +395,19 @@ final class GestureMonitor {
             let frame = ZoneCalculator.frame(for: zone, in: area, gap: WindowGap.current)
             if mode.movesWindowLive { scheduleLiveMove(to: zone, window: window) }
             showFramePreviews(frame, in: area)
+
+        case .leaveFullScreen(let zone):
+            // Plein écran : la fenêtre ne peut pas bouger en direct. Le grand
+            // rectangle montre toujours la zone (quel que soit le réglage),
+            // plus la vignette si elle est activée.
+            ActionBadge.shared.hide()
+            let frame = ZoneCalculator.frame(for: zone, in: area, gap: WindowGap.current)
+            PreviewOverlay.shared.show(frame)
+            if mode.showsMini {
+                MiniPreview.shared.show(zone: frame, in: area, near: cursor)
+            } else {
+                MiniPreview.shared.hide()
+            }
 
         case .minimize, .toggleFullScreen:
             // Réduire ou plein écran : la fenêtre reste à sa place et un gros
@@ -483,7 +501,7 @@ final class GestureMonitor {
         // On retient la fenêtre pour un éventuel geste qui enchaîne, sauf si
         // elle part dans le Dock ou change de plein écran.
         switch action {
-        case .minimize, .toggleFullScreen:
+        case .minimize, .toggleFullScreen, .leaveFullScreen:
             lastCapture = nil
         case .zone, nil:
             lastCapture = (window, NSEvent.mouseLocation, ProcessInfo.processInfo.systemUptime)
@@ -502,6 +520,9 @@ final class GestureMonitor {
         switch action {
         case .zone(let zone):
             WindowManager.move(window, to: zone)
+
+        case .leaveFullScreen(let zone):
+            WindowManager.leaveFullScreen(window, thenMoveTo: zone)
 
         case .minimize:
             // En mode direct, la fenêtre reprend d'abord sa place d'origine.

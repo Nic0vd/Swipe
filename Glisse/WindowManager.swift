@@ -26,20 +26,23 @@ enum WindowManager {
             log("fenêtre non déplaçable ou non redimensionnable : on ne touche à rien")
             return
         }
-        guard let primaryHeight = NSScreen.screens.first?.frame.height,
-              let axFrame = frame(of: window) else { return }
+        guard let axFrame = frame(of: window),
+              let axTarget = target(for: zone, of: window) else { return }
 
-        // 1. Sur quel écran est la fenêtre ? (en coordonnées NSScreen)
-        let cocoaFrame = ZoneCalculator.flipped(axFrame, primaryHeight: primaryHeight)
-        let screen = screenContaining(cocoaFrame)
-
-        // 2. Où doit-elle aller ? (calcul en NSScreen, puis conversion en AX)
-        let target = ZoneCalculator.frame(for: zone, in: screen.visibleFrame, gap: WindowGap.current)
-        let axTarget = ZoneCalculator.flipped(target, primaryHeight: primaryHeight)
-
-        // 3. On y va, en douceur.
+        // On y va, en douceur.
         WindowAnimator.animate(window, from: axFrame, to: axTarget)
         log("fenêtre rangée : \(zone)")
+    }
+
+    /// La place visée pour `zone`, sur l'écran où se trouve la fenêtre
+    /// (calcul en coordonnées NSScreen, résultat en coordonnées AX).
+    static func target(for zone: Zone, of window: AXUIElement) -> CGRect? {
+        guard let primaryHeight = NSScreen.screens.first?.frame.height,
+              let axFrame = frame(of: window) else { return nil }
+        let cocoaFrame = ZoneCalculator.flipped(axFrame, primaryHeight: primaryHeight)
+        let screen = screenContaining(cocoaFrame)
+        let target = ZoneCalculator.frame(for: zone, in: screen.visibleFrame, gap: WindowGap.current)
+        return ZoneCalculator.flipped(target, primaryHeight: primaryHeight)
     }
 
     /// Ramène une fenêtre, en douceur, à un emplacement précis (coordonnées AX).
@@ -162,6 +165,40 @@ enum WindowManager {
             log("plein écran : bouton vert pressé")
         } else {
             log("cette fenêtre ne peut pas passer en plein écran")
+        }
+    }
+
+    /// Fait sortir la fenêtre du plein écran, puis la range dans `zone`.
+    ///
+    /// En sortant du plein écran, macOS ramène TOUJOURS la fenêtre à son
+    /// ancienne place, avec sa propre animation (environ 0,5 s) : aucune app ne
+    /// peut l'éviter, et le rangement intégré de macOS est lui-même grisé en
+    /// plein écran (vérifié par Nicolas). Choix de Nicolas : un glissement
+    /// fluide. On surveille 60 fois par seconde la fin de la sortie (plus en
+    /// plein écran, et taille stable depuis 3 images), puis la fenêtre glisse
+    /// en douceur jusqu'à sa zone, sans temps mort. Sécurité : 3 secondes.
+    static func leaveFullScreen(_ window: AXUIElement, thenMoveTo zone: Zone) {
+        guard isFullScreen(window) else {
+            move(window, to: zone)
+            return
+        }
+        WindowAnimator.stopCurrent()
+        toggleFullScreen(window)
+        glideAfterFullScreen(window, zone: zone, tick: 0, lastFrame: nil, stableTicks: 0)
+    }
+
+    private static func glideAfterFullScreen(_ window: AXUIElement, zone: Zone, tick: Int,
+                                             lastFrame: CGRect?, stableTicks: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 60.0) {
+            let current = frame(of: window)
+            let stable = !isFullScreen(window) && current != nil && current == lastFrame
+            let count = stable ? stableTicks + 1 : 0
+            if count >= 3 || tick >= 180 {
+                log("sortie du plein écran terminée, glissement vers : \(zone)")
+                move(window, to: zone)      // glissement en douceur (ressort)
+            } else {
+                glideAfterFullScreen(window, zone: zone, tick: tick + 1, lastFrame: current, stableTicks: count)
+            }
         }
     }
 

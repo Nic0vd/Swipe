@@ -11,7 +11,7 @@
 Arrange your macOS windows with a **two-finger swipe on the title bar**.
 
 <p align="center">
-  <img src="Design/demo-en.gif" width="640" alt="Animation: two fingers swipe on the trackpad and the window snaps left, right, fills the screen, goes to a corner, minimizes, enters macOS full screen, then closes with a pinch">
+  <img src="Design/demo-en.gif" width="640" alt="Animation: two fingers swipe on the trackpad and the window snaps left, right, fills the screen, goes to a corner, minimizes, enters macOS full screen, leaves it to a half, then closes with a pinch">
 </p>
 
 | On the title bar | Result |
@@ -22,6 +22,7 @@ Arrange your macOS windows with a **two-finger swipe on the title bar**.
 | ↓ | minimize to the Dock |
 | pinch (two fingers coming together, as if zooming out) | close the window |
 | rest two fingers for a moment, then ↑ | macOS full screen (same gesture to exit) |
+| on a full-screen window: pointer at the very top, then ← / → | leave full screen and snap to the left / right half (quarters and ↑ work too) |
 
 While you swipe, the window moves live, and a small thumbnail next to the pointer shows where it will land. You can change your mind as long as your fingers are down, or come back to where you started to cancel. Anywhere other than a title bar, scrolling works as usual.
 
